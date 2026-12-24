@@ -30,17 +30,24 @@ jobs:
           Restart-Service -Name TermService -Force
 
 
-      - name: Set RDP Password
+      - name: Create RDP User with Custom Password
         env:
           RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
         run: |
-          if (-not (Get-LocalUser -Name "RDP" -ErrorAction SilentlyContinue)) {
-              Write-Error "User RDP does not exist. Create it first."
-              exit 1
+          if ([string]::IsNullOrWhiteSpace($env:RDP_PASSWORD)) {
+              throw "RDP_PASSWORD secret is missing"
           }
 
           $securePass = ConvertTo-SecureString $env:RDP_PASSWORD -AsPlainText -Force
-          Set-LocalUser -Name "RDP" -Password $securePass
+
+          New-LocalUser -Name "RDP" `
+            -Password $securePass `
+            -AccountNeverExpires
+
+          Add-LocalGroupMember -Group "Administrators" -Member "RDP"
+          Add-LocalGroupMember -Group "Remote Desktop Users" -Member "RDP"
+
+          Write-Host "RDP user created successfully"
 
 
       - name: Install Tailscale
