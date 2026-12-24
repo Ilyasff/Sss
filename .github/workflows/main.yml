@@ -34,6 +34,11 @@ jobs:
         env:
           RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
         run: |
+          if (-not (Get-LocalUser -Name "RDP" -ErrorAction SilentlyContinue)) {
+              Write-Error "User RDP does not exist. Create it first."
+              exit 1
+          }
+
           $securePass = ConvertTo-SecureString $env:RDP_PASSWORD -AsPlainText -Force
           Set-LocalUser -Name "RDP" -Password $securePass
 
